@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+pydantic
+sqlalchemy
+python-dotenv
+psycopg2-binary
+sqlmodel
+alembic # Opcional, mas recomendado para migrações de DB

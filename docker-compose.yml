@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  db:
+    # Use uma imagem específica e leve, como 'alpine'
+    image: postgres:14-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      
+    # 1. HEALTHCHECK: Configura o Docker para checar se o PostgreSQL está pronto.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+      
+    # 2. CONDIÇÃO ROBUSTA: O backend só inicia quando o DB estiver "HEALTHY"
+    depends_on:
+      - db
+        
+    # Comando para executar o FastAPI com uvicorn
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+      
+    # O frontend espera apenas que o backend esteja iniciado
+    depends_on:
+      - backend
+    
+    # Comando para executar o Streamlit (bind externo)
+    command: streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+
+volumes:
+  postgres_data:
